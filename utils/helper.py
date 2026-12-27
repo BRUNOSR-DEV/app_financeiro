@@ -14,6 +14,7 @@ from models.repositorios import *
 
 # ----- FUNÇÕES DE AJUDA - (UTILS) -------
 from utils.audio_helper import tocar_notificacao
+from utils.typedDict import Dados_despesas_db, Dados_cartoes_db
 
 # ------------------------------ IMPORTAÇÃO - MÓDULOS BIBLIOTECAS ---------------------------------
 #BILIO PADRÕES
@@ -45,7 +46,6 @@ def obter_estado_por_ip() -> str:
         # Caso o usuário esteja sem internet na hora, retorna um padrão seguro
         return "SP"
     
-
 # =================================================================================
 # -------- OPÇÕES MESES ----------
 # =================================================================================
@@ -340,6 +340,70 @@ def centralizar_janela_responsiva(janela: Any, tipo_janela: str = "main") -> Non
 # ---------- ENGINES: CONTROLE DE DATA E PARCELAS -----------------
 # =================================================================================
 
+def filtrar_despesas_ativas_e_futuras(id_user: int, despesas: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Filtra despesas mantendo apenas as que ainda possuem parcelas
+    ativas no mês de referência ou programadas para o futuro."""
+
+    if not despesas:
+        return []
+
+    db_conn = Database()
+    rep_cartoes = Rep_Cartao_credito(db_conn=db_conn)
+    cartoes = rep_cartoes.dados_cartoes(id_user)
+
+    desp_filtrado = []
+    data_atual = datetime.now().date().replace(day=1)
+
+    for desp in despesas:
+        parcelas_compra = int(desp.get("parcelas") or 1)
+
+        # ==== Compras avulsas ====
+        if desp.get("data_pp"):
+            data_pp = desp["data_pp"].replace(day=1)
+
+            diferenca = relativedelta(data_atual, data_pp)
+            total_meses = diferenca.years * 12 + diferenca.months
+
+            if total_meses >= parcelas_compra:
+                continue
+
+            desp_filtrado.append(desp)
+
+        # ==== Compras no cartão ====
+        elif cartoes:
+            data_compra = desp["data_compra"]
+            id_card = desp["id_cc"]
+            data_pp = data_compra
+
+            for card in cartoes:
+                if id_card == card["id_cartao"]:
+                    dia_fechamento = card["dia_fechamento"]
+                    dia_vencimento = card["dia_vencimento"]
+
+                    data_fech_real, data_venc_real = calcular_datas_reais_cartao(
+                        data_compra.year, data_compra.month, dia_vencimento, dia_fechamento
+                    )
+
+                    if data_compra >= data_fech_real:
+                        if data_venc_real.day < data_fech_real.day and data_compra.day >= data_fech_real.day:
+                            data_pp += relativedelta(months=2)
+                        else:
+                            data_pp += relativedelta(months=1)
+
+                    diferenca = relativedelta(data_atual, data_pp.replace(day=1))
+                    total_meses = diferenca.years * 12 + diferenca.months
+
+                    if total_meses < parcelas_compra:
+                        desp_filtrado.append(desp)
+
+                    break  # já achou o cartão dessa despesa
+
+    return desp_filtrado
+                    
+                    
+                    
+
+
 def distribuir_parcelas_decimal(valor_total: Decimal, total_parcelas: int) -> List[Decimal]:
     """
     Divide um valor Decimal pelo número de parcelas, ajustando eventuais
@@ -422,7 +486,6 @@ def calcular_datas_reais_cartao(ano: int, mes: int, dia_vencimento_fixo: int, di
     data_fechamento_real = data_vencimento_real - timedelta(days=janela_dias)
 
     return data_fechamento_real.date(), data_vencimento_real.date()
-
 
 
 def controle_data_parc(
@@ -634,7 +697,7 @@ def controle_data_parc_cc(
 
     if not assinatura:
         diferenca_anos = data_alvo.year - primeira_cobranca.year # type: ignore
-        diferenca_meses = data_alvo.month - primeira_cobranca.month # type: ignore
+        diferenca_meses = data_alvo.month - primeira_cobranca.month 
         meses_passados = (diferenca_anos * 12) + diferenca_meses
 
         parcela_atual = meses_passados + 1

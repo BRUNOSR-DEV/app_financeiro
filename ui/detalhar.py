@@ -11,8 +11,9 @@ vencimentos e simulações para exibir resumos financeiros mensais e gráficos d
 
 # ----- FUNÇÕES DE AJUDA - (utils) -------
 from utils.helper import(
-    gerar_opcoes_meses, mysql_para_obj, formatar_moeda, data_para_exibicao, controle_data_parc_cc, controle_data_parc, centralizar_janela_responsiva, formata_cor, distribuir_parcelas_decimal, data_para_mysql
+    gerar_opcoes_meses, mysql_para_obj, formatar_moeda, data_para_exibicao, controle_data_parc_cc, controle_data_parc, centralizar_janela_responsiva, formata_cor, distribuir_parcelas_decimal, data_para_mysql, filtrar_despesas_ativas_e_futuras
 )
+
 from utils.audio_helper import tocar_notificacao 
 
 # ----- BANCO DE DADOS (models) ------
@@ -164,7 +165,7 @@ class Listar_despesas(ctk.CTkFrame):
         self.dados_cartoes = dados_cartoes
         self.cdt_crud = cb_comandante_crud
         self.controle_dados = controle_dados
-        self.dados_despesas = dados_despesas
+        self.dados_despesas = filtrar_despesas_ativas_e_futuras(user_id, dados_despesas)
 
         # --------------- Configuração da Frames/'labels' -----------------------
         self.grid_columnconfigure(0, weight=1)
@@ -197,6 +198,8 @@ class Listar_despesas(ctk.CTkFrame):
 
         if dados_despesas is None:
             dados_despesas = self.dados_despesas
+        else:
+            dados_despesas = filtrar_despesas_ativas_e_futuras(self.user_id, dados_despesas)
 
         if dados_despesas:
             for i, dado in enumerate(dados_despesas, start=1):
