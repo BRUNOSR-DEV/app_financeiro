@@ -340,16 +340,22 @@ def centralizar_janela_responsiva(janela: Any, tipo_janela: str = "main") -> Non
 # ---------- ENGINES: CONTROLE DE DATA E PARCELAS -----------------
 # =================================================================================
 
-def filtrar_despesas_ativas_e_futuras(id_user: int, despesas: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+def filtrar_despesas_ativas_e_futuras( 
+                                      despesas: List[Dict[str, Any]], 
+                                      cartoes: List[Dict[str, Any]]
+                                      ) -> List[Dict[str, Any]]:
     """Filtra despesas mantendo apenas as que ainda possuem parcelas
-    ativas no mês de referência ou programadas para o futuro."""
+    ativas no mês de referência ou programadas para o futuro.
+    """
 
     if not despesas:
         return []
 
+    """
     db_conn = Database()
     rep_cartoes = Rep_Cartao_credito(db_conn=db_conn)
     cartoes = rep_cartoes.dados_cartoes(id_user)
+    """
 
     desp_filtrado = []
     data_atual = datetime.now().date().replace(day=1)
@@ -396,14 +402,12 @@ def filtrar_despesas_ativas_e_futuras(id_user: int, despesas: List[Dict[str, Any
                     if total_meses < parcelas_compra:
                         desp_filtrado.append(desp)
 
-                    break  # já achou o cartão dessa despesa
+                    break  
 
     return desp_filtrado
-                    
-                    
-                    
 
 
+                    
 def distribuir_parcelas_decimal(valor_total: Decimal, total_parcelas: int) -> List[Decimal]:
     """
     Divide um valor Decimal pelo número de parcelas, ajustando eventuais

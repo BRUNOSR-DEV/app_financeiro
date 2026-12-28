@@ -165,7 +165,7 @@ class Listar_despesas(ctk.CTkFrame):
         self.dados_cartoes = dados_cartoes
         self.cdt_crud = cb_comandante_crud
         self.controle_dados = controle_dados
-        self.dados_despesas = filtrar_despesas_ativas_e_futuras(user_id, dados_despesas)
+        self.dados_despesas = filtrar_despesas_ativas_e_futuras(dados_despesas, self.dados_cartoes)
 
         # --------------- Configuração da Frames/'labels' -----------------------
         self.grid_columnconfigure(0, weight=1)
@@ -199,7 +199,7 @@ class Listar_despesas(ctk.CTkFrame):
         if dados_despesas is None:
             dados_despesas = self.dados_despesas
         else:
-            dados_despesas = filtrar_despesas_ativas_e_futuras(self.user_id, dados_despesas)
+            dados_despesas = filtrar_despesas_ativas_e_futuras(self.user_id, dados_despesas, self.dados_cartoes)
 
         if dados_despesas:
             for i, dado in enumerate(dados_despesas, start=1):
