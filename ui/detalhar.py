@@ -199,7 +199,7 @@ class Listar_despesas(ctk.CTkFrame):
         if dados_despesas is None:
             dados_despesas = self.dados_despesas
         else:
-            dados_despesas = filtrar_despesas_ativas_e_futuras(self.user_id, dados_despesas, self.dados_cartoes)
+            dados_despesas = filtrar_despesas_ativas_e_futuras(dados_despesas, self.dados_cartoes)
 
         if dados_despesas:
             for i, dado in enumerate(dados_despesas, start=1):

@@ -26,11 +26,13 @@ import urllib.request
 import json
 from decimal import Decimal, ROUND_HALF_UP
 
+from functools import lru_cache
+
 #BIBLIO VIA PIP
 from dateutil.relativedelta import relativedelta
 import holidays 
 
-
+@lru_cache(maxsize=1)
 def obter_estado_por_ip() -> str:
     """Faz um ping rápido em uma API de geolocalização e retorna a sigla do estado."""
     try:
@@ -45,7 +47,12 @@ def obter_estado_por_ip() -> str:
     except Exception:
         # Caso o usuário esteja sem internet na hora, retorna um padrão seguro
         return "SP"
-    
+
+
+@lru_cache(maxsize=4)
+def obter_feriados_br(estado: str):
+    return holidays.Brazil(subdiv=estado)
+
 # =================================================================================
 # -------- OPÇÕES MESES ----------
 # =================================================================================
@@ -434,13 +441,15 @@ def distribuir_parcelas_decimal(valor_total: Decimal, total_parcelas: int) -> Li
     return parcelas
 
 
+
 def obter_proximo_dia_util(data_base: datetime.date) -> datetime.date:
     """
     Recebe uma data e, se ela cair em um final de semana (sábado/domingo) 
     ou feriado nacional brasileiro, empurra consecutivamente para o próximo dia útil.
     """
     # Instancia os feriados do Brasil
-    feriados_br = holidays.Brazil(subdiv=obter_estado_por_ip())
+    estado = obter_estado_por_ip()
+    feriados_br = obter_feriados_br(estado)
     data_aux = data_base
 
     # Loop continua enquanto for sábado (5), domingo (6) ou estiver na lista de feriados
