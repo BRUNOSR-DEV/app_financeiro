@@ -32,7 +32,8 @@ from functools import lru_cache
 from dateutil.relativedelta import relativedelta
 import holidays 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=1) 
+# (lru_cache) - quantos resultados diferentes (entradas → saídas) ficam guardados na memória (RAM) ao mesmo tempo
 def obter_estado_por_ip() -> str:
     """Faz um ping rápido em uma API de geolocalização e retorna a sigla do estado."""
     try:

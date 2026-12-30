@@ -288,25 +288,47 @@ class Main_app(ctk.CTk):
         self.atualizar_cores_saldo(self.valor_renda, ttf_mes, controle_mes)
 
 
-    def att_app(self):
-        """ O botão Atualizar  """
-        
+
+    def att_app(self) -> Dict[str, Any]:
+        """Atualiza os dados em memória e redesenha apenas o conteúdo dinâmico."""
+
         self.config(cursor="watch")
-        self.update() 
+        self.update_idletasks()
 
-        #Puxa do banco e remonta a tela
         self.buscar_dados_banco()
-        self.montar_dashboard()
 
-        #tocar_notificacao('open', True)
+        #Atualiza as referências dos widgets que já existem na tela
+        self.frame_tabela.despesas_avulsas = self.despesas_avulsas
+        self.frame_tabela.assinaturas_avulsas = self.assinaturas_avulsas
+        self.frame_tabela.dados_cartoes = self.dados_cartoes
+        self.frame_tabela.dados_prontos = self.dados_desp_ass_card
+
+        self.frame_grafico.despesas_avulsas = self.despesas_avulsas
+        self.frame_grafico.assinaturas_avulsas = self.assinaturas_avulsas
+        self.frame_grafico.dados_cartoes = self.dados_cartoes
+        self.frame_grafico.dados_prontos = self.dados_desp_ass_card
+
+        # Atualiza os labels/menus que podem ter mudado
+        self.label_renda.configure(text=f"Renda Fixa: {formatar_moeda(self.valor_renda)}")
+        if self.nomes_cartoes:
+            self.menu_cartoes.configure(values=self.nomes_cartoes)
+
+        #Descobre qual mês está selecionado no dropdown para não perder a visão
+        mes_selecionado = self.menu_mes.get()
+        controle_mes = gerar_opcoes_meses(str_mes=mes_selecionado) or self.mes_atual
+
+        #Re-renderiza apenas o miolo da tabela, do gráfico e o saldo
+        ttf_mes = self.frame_tabela.renderizar(controle_mes=controle_mes, escolha=mes_selecionado)
+        self.frame_grafico.renderizar(controle_mes=controle_mes)
+        self.atualizar_cores_saldo(self.valor_renda, ttf_mes, controle_mes)
+
         self.config(cursor="")
-        print("Dashboard atualizado in-place com sucesso! 🚀")
+        print("Dashboard atualizado in-place (sem destruir janelas)! 🚀")
 
-        dados_att = {
+        return {
             'dados_receitas': self.dados_receitas,
             'dados_cartoes': self.dados_cartoes
         }
-        return dados_att
 
     
     def atualizar_cores_saldo(self, sal_fixo=Decimal('0.0'), despesa=Decimal('0.0'), controle_mes=None):
